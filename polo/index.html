@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>新疆抓饭 · 分步指南</title>
+<style>
+:root{--bg:#faf6ef;--card:#fff;--tx:#2b2118;--mut:#7a6a58;--ac:#c4571d;--ac2:#f3d9c4;--ok:#3b8a4f;--bd:#e6dccb}
+@media(prefers-color-scheme:dark){:root{--bg:#17130f;--card:#241e18;--tx:#f1e8dc;--mut:#a89a88;--ac:#ec8a4f;--ac2:#3a2a1e;--ok:#6cc383;--bd:#3a3128}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.55 -apple-system,system-ui,"PingFang SC",sans-serif;padding:env(safe-area-inset-top) 0 90px}
+header{padding:14px 16px 6px}h1{margin:0;font-size:22px}
+.sub{color:var(--mut);font-size:14px}
+nav{display:flex;gap:6px;padding:8px 16px;position:sticky;top:0;background:var(--bg);z-index:5}
+nav button{flex:1;padding:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:12px;font-size:16px}
+nav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.wrap{padding:8px 16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin:10px 0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.scale button{width:40px;height:40px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:22px}
+.item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--bd)}
+.item:last-child{border:0}
+.item input{width:24px;height:24px;accent-color:var(--ac)}
+.item .n{flex:1}.item .a{font-weight:700;color:var(--ac)}
+.item.done .n,.item.done .a{text-decoration:line-through;opacity:.45}
+.item small{display:block;color:var(--mut);font-size:13px}
+.prog{height:6px;background:var(--ac2);border-radius:3px;overflow:hidden;margin:6px 0 10px}
+.prog i{display:block;height:100%;background:var(--ac);transition:width .3s}
+.stepn{color:var(--mut);font-size:14px}
+.step h2{margin:2px 0 8px;font-size:24px}
+.step ul{padding-left:20px;margin:8px 0}.step li{margin:6px 0}
+.tip{background:var(--ac2);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px}
+.timer{text-align:center;margin-top:14px}
+.time{font-size:54px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.time.end{color:var(--ok);animation:bl 1s infinite}@keyframes bl{50%{opacity:.3}}
+.btn{border:0;border-radius:12px;padding:12px 18px;font-size:17px;background:var(--ac);color:#fff;margin:4px}
+.btn.g{background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+.bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--bd)}
+.bar .btn{flex:1;margin:0;padding:15px}
+.dots{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.dots b{width:30px;height:30px;border-radius:50%;border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--mut)}
+.dots b.cur{background:var(--ac);color:#fff;border-color:var(--ac)}.dots b.dn{background:var(--ac2);color:var(--tx)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
+.hide{display:none}
+#mini{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 6px);background:var(--ac);color:#fff;border-radius:20px;padding:6px 12px;font-size:15px;z-index:9;font-variant-numeric:tabular-nums}
+</style></head><body>
+<div id="mini" class="hide"></div>
+<header><h1>🍚 新疆抓饭 · 分步指南</h1><div class="sub">综合 8 个视频 · 1 公斤米版 · 克和毫升</div></header>
+<nav><button data-t="ing" class="on">食材</button><button data-t="cook">做饭</button><button data-t="src">依据</button></nav>
+<div class="wrap">
+<section id="ing"></section>
+<section id="cook" class="hide"></section>
+<section id="src" class="hide"></section>
+</div>
+<div class="bar hide" id="bar"><button class="btn g" id="prev">← 上一步</button><button class="btn" id="next">下一步 →</button></div>
+<script>
+const $=s=>document.querySelector(s);
+const S=JSON.parse(localStorage.getItem('polo')||'{}');
+S.rice=S.rice||1000;S.step=S.step||0;S.chk=S.chk||{};S.done=S.done||{};
+const save=()=>localStorage.setItem('polo',JSON.stringify(S));
+const f=()=>S.rice/1000, g=(x,u='克')=>{let v=x*f();v=v>=50?Math.round(v/5)*5:Math.round(v*10)/10;return v+u};
+// ingredients: id,name,base amount fn,note
+const ING=[
+['rice','大米(推荐蒸谷米/印度香米/泰国香米;寿司米太黏)',()=>g(1000),'洗 4~5 遍到水清;泡 15~30 分钟(寿司米 15 分钟,印度香米/蒸谷米 30 分钟);沥干 10 分钟'],
+['lamb','带骨羊肉(羊排/前腿,带肥)',()=>g(1250),'切 4~5 厘米大块'],
+['carrot','胡萝卜',()=>g(1000),'切 4~5 毫米粗的条(像薯条)'],
+['onion','洋葱',()=>g(300),'约 2 个,切大块或粗丝'],
+['oil','食用油',()=>g(300,'毫升'),'菜籽油/葵花籽油,有羊尾油更好'],
+['salt','盐',()=>g(35),'总量约占米重 3.5%;煎肉放 10 克,调汤放 25 克(先 20 克,尝后再补)'],
+['sugar','糖(可选)',()=>g(18),'让饭更亮更香'],
+['cumin','孜然粒',()=>g(6),'约 2 茶匙'],
+['raisin','葡萄干(可选)',()=>g(80),''],
+['water','水(热水,总量)',()=>g(600,'毫升'),'1 公斤米配 600 毫升(米:水≈1:0.6,参考老饭骨);汤面只到蔬菜表面,不要淹过米']
+];
+const STEPS=[
+{t:'洗米泡米',m:15,d:()=>[`大米 ${g(1000)} 洗 4~5 遍,洗到水清`,'泡 15~30 分钟:寿司米 15 分钟;印度香米/蒸谷米 30 分钟','沥干 10 分钟,备用'],tip:'寿司米淀粉多、容易黏,泡久会软烂。泡米期间做第 2 步。'},
+{t:'切配',d:()=>[`羊肉 ${g(1250)} 切 4~5 厘米大块`,`胡萝卜 ${g(1000)} 切 4~5 毫米粗的条`,`洋葱 ${g(300)} 切大块`,`烧一壶开水备用(总共约 ${g(600,'毫升')})`],tip:'胡萝卜条粗细要均匀,不然有的烂有的生。'},
+{t:'煎肉(分两批)',m:9,d:()=>[`锅里倒油 ${g(300,'毫升')},烧到冒淡烟(铝锅升温快,别空烧太久)`,'肉分两批下锅,每批中大火煎 8~10 分钟,煎到金黄、水分炒干',`第一批放盐 ${g(5)},第二批放盐 ${g(5)}(煎肉盐共 ${g(10)})`,'煎好的肉留在锅里,不用取出'],tip:'一次放太多肉会出水,煎不上色,所以分批。用木铲或硅胶铲,别刮铝锅内壁。'},
+{t:'炒洋葱',m:3.5,d:()=>['放洋葱,翻炒 3~4 分钟','炒到变软、微黄,香味进油里']},
+{t:'炒胡萝卜',m:10,d:()=>['放胡萝卜,翻炒约 10 分钟','胡萝卜变软、吸饱羊油、颜色变深就好'],tip:'火别太小,要有滋滋声。'},
+{t:'加水炖',m:27,d:()=>[`放糖 ${g(18)}、孜然 ${g(6)}`,`加约 ${g(300,'毫升')} 热水`,'盖盖,小火炖 25~30 分钟','炖到肉软'],tip:'肉不够软,米焖不出味道,别省这一步。铝锅别放番茄、醋等酸的东西。'},
+{t:'调水调汤',d:()=>[`汤面调到只到蔬菜表面(总水量约 ${g(600,'毫升')}),不要淹过蔬菜`,`先放盐 ${g(20)},尝汤;不够再补 ${g(5)}(盐总量 ${g(35)})`,'汤要比平时喝的汤咸一点,因为米会吸走咸味','把表面抹平'],tip:'米软烂多半是水太多。宁可少一点,焖到一半不够再沿锅边补 50 毫升热水。'},
+{t:'铺米',d:()=>[`米 ${g(1000)} 沿锅边慢慢铺,抹平`,`撒葡萄干 ${g(80)}`,'⚠️ 不要搅拌,不要压','米层厚度不要超过 4 厘米(太厚中间蒸不透)'],tip:'米铺在蔬菜和肉上面,靠下面的蒸汽蒸熟。搅了米会沉下去糊底、磨出淀粉变黏。'},
+{t:'开盖煮',m:8,d:()=>['盖盖,中大火烧开','煮 6~8 分钟,水快收干、米面出现小孔就盖紧'],tip:'不要煮到水完全干,下一步靠焖。'},
+{t:'小火焖',m:18,d:()=>['用最小火,盖紧,焖 15~20 分钟(厚铝锅导热快,火要小)','盖上可压重物','期间不开盖,不翻,不搅'],tip:'闻到淡淡焦香是正常的;明显糊味就立刻关火。用印度香米/蒸谷米可以焖 20~25 分钟。'},
+{t:'关火闷',m:7,d:()=>['关火,不开盖,闷 5~10 分钟','让米粒吸收水汽,变得粒粒分明']},
+{t:'装盘开吃',d:()=>['开盖,用筷子或木铲从锅边轻轻拨松,把饭和肉、胡萝卜拌匀','肉放在最上面','配拍黄瓜或洋葱西红柿沙拉','传统吃法:大盘共享,用手抓 😄'],tip:'做完回来记笔记:米软硬?底部焦没焦?盐够不够?下次水再减 50 毫升或加 50 毫升。'}
+];
+// tabs
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+function tab(t){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));['ing','cook','src'].forEach(x=>$('#'+x).classList.toggle('hide',x!=t));$('#bar').classList.toggle('hide',t!='cook');if(t=='cook')renderStep()}
+function renderIng(){const n=ING.filter(i=>S.chk[i[0]]).length;
+$('#ing').innerHTML=`<div class="card"><div class="row"><div><b>米量</b><div class="sub">其他食材按比例</div></div><div class="scale row"><button id="m">−</button><b style="min-width:70px;text-align:center">${S.rice} 克</b><button id="p">+</button></div></div><div class="sub" style="margin-top:6px">${Math.round(S.rice/125)} 人份左右(每人约 125 克米)· 1 公斤米建议用直径 32 厘米以上的深锅</div></div>
+<div class="card"><div class="row"><b>备料清单</b><span class="sub">${n}/${ING.length}</span></div>${ING.map(i=>`<label class="item ${S.chk[i[0]]?'done':''}"><input type="checkbox" data-k="${i[0]}" ${S.chk[i[0]]?'checked':''}><span class="n">${i[1]}${i[3]?`<small>${i[3]}</small>`:''}</span><span class="a">${i[2]()}</span></label>`).join('')}</div>
+<button class="btn" style="width:100%;padding:16px" id="go">开始做饭 →</button>`;
+$('#m').onclick=()=>{S.rice=Math.max(300,S.rice-100);save();renderIng()};
+$('#p').onclick=()=>{S.rice=Math.min(2000,S.rice+100);save();renderIng()};
+document.querySelectorAll('#ing input').forEach(c=>c.onchange=()=>{S.chk[c.dataset.k]=c.checked;save();renderIng()});
+$('#go').onclick=()=>tab('cook')}
+// timer
+let T={end:0,left:0,iv:null,run:false,for:-1};
+function fmt(s){s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return(h?h+':'+String(m).padStart(2,'0'):String(m).padStart(2,'0'))+':'+String(s%60).padStart(2,'0')}
+function beep(){try{const c=new(window.AudioContext||window.webkitAudioContext)();[0,.3,.6,1,1.3,1.6].forEach(t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.3,c.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+t+.2);o.start(c.currentTime+t);o.stop(c.currentTime+t+.25)})}catch(e){}navigator.vibrate&&navigator.vibrate([300,150,300,150,300])}
+function tick(){const l=(T.end-Date.now())/1000;const el=$('#time');if(l<=0){clearInterval(T.iv);T.run=false;T.left=0;if(el){el.textContent='00:00';el.classList.add('end')}$('#mini').textContent='⏰ 时间到';beep();$('#tb')&&($('#tb').textContent='重新计时');return}
+T.left=l;el&&(el.textContent=fmt(l));$('#mini').textContent='⏱ 第'+(T.for+1)+'步 '+fmt(l);$('#mini').classList.remove('hide')}
+function startT(sec){clearInterval(T.iv);T.for=S.step;T.end=Date.now()+sec*1000;T.run=true;T.iv=setInterval(tick,500);tick();try{navigator.wakeLock&&navigator.wakeLock.request('screen')}catch(e){}if(window.Notification&&Notification.permission=='default')Notification.requestPermission()}
+function renderStep(){const i=S.step,s=STEPS[i];
+const total=s.m?s.m*60:0;
+const showTimer=s.m;
+const tl=(T.for==i&&(T.run||T.left>0))?T.left:total;
+$('#cook').innerHTML=`<div class="prog"><i style="width:${(i)/STEPS.length*100}%"></i></div>
+<div class="card step"><div class="stepn">第 ${i+1} / ${STEPS.length} 步</div><h2>${s.t}</h2><ul>${s.d().map(x=>`<li>${x}</li>`).join('')}</ul>${s.tip?`<div class="tip">💡 ${s.tip}</div>`:''}
+${showTimer?`<div class="timer"><div class="time" id="time">${fmt(tl)}</div><button class="btn" id="tb">${T.run&&T.for==i?'重新计时':'开始计时'}</button><button class="btn g" id="ts">停止</button><div class="sub">建议 ${s.m} 分钟(可按锅里状态调整)</div></div>`:''}</div>
+<div class="dots">${STEPS.map((x,k)=>`<b class="${k==i?'cur':S.done[k]?'dn':''}" data-k="${k}">${k+1}</b>`).join('')}</div>`;
+document.querySelectorAll('.dots b').forEach(b=>b.onclick=()=>{S.step=+b.dataset.k;save();renderStep()});
+if(showTimer){$('#tb').onclick=()=>{startT(total);renderStep()};$('#ts').onclick=()=>{clearInterval(T.iv);T.run=false;T.left=0;$('#mini').classList.add('hide');renderStep()}}
+$('#prev').disabled=i==0;$('#next').textContent=i==STEPS.length-1?'完成 ✓':'下一步 →'}
+$('#prev').onclick=()=>{if(S.step>0){S.step--;save();renderStep();scrollTo(0,0)}};
+$('#next').onclick=()=>{S.done[S.step]=1;if(S.step<STEPS.length-1){S.step++}else{if(confirm('做完啦!重置进度重新开始?')){S.step=0;S.done={};S.chk={}}}save();renderStep();scrollTo(0,0)};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&T.run)tick()});
+$('#src').innerHTML=`<div class="card"><b>数据来源</b><table><tr><th>视频</th><th>米</th><th>水</th><th>盐</th></tr>
+<tr><td>老饭骨(中文师傅)</td><td>2000 克</td><td>1200 毫升</td><td>70~80 克</td></tr>
+<tr><td>Elnuri(维语)</td><td>3000 克</td><td>少</td><td>~150 克</td></tr>
+<tr><td>Pınar(维语家庭)</td><td>450 克</td><td>500 毫升</td><td>~25 克</td></tr>
+<tr><td>Allan(英)</td><td>1000 克</td><td>720 毫升</td><td>—</td></tr>
+<tr><td>Uygur Kız(土)</td><td>?</td><td>—</td><td>—</td></tr>
+<tr><td>Kocamın(土)</td><td>360 克</td><td>400 毫升</td><td>—</td></tr></table></div>
+<div class="card"><b>说明</b><p class="sub">盐占米重 3.5%(老饭骨 3.5~4%)。<b>水:1 公斤米配 600 毫升</b>,参考老饭骨的 1:0.6,比之前的 800 毫升少。第一次试做用寿司米,米太软,所以减水。肉 1250 克是试做的实际用量。不同视频米水比 1:0.6 ~ 1:1.5 都有,取决于肉汤和胡萝卜出水,请按米的软硬再微调 50 毫升。</p></div>
+<div class="card"><button class="btn g" id="rs" style="width:100%">重置所有进度</button></div>`;
+$('#rs').onclick=()=>{if(confirm('清除进度和勾选?')){localStorage.removeItem('polo');location.reload()}};
+renderIng();
+</script></body></html>
